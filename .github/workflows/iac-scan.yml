@@ -1,0 +1,74 @@
+name: IaC Security Scan
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  check:
+    name: IaC Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_EC2_METADATA_DISABLED: "true"
+      CHECKPOINT_DISABLE: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.16.5
+          terraform_wrapper: false
+      - name: Install Checkov
+        run: python -m pip install -q checkov==3.4.15
+      - name: Terraform validate and plan
+        run: |
+          terraform fmt -check
+          terraform init -input=false -backend=false -lockfile=readonly
+          terraform validate -no-color
+          terraform plan -refresh=false -input=false -out=tfplan.binary -no-color > plan.log
+          grep '^Plan:' plan.log
+          terraform show -json tfplan.binary > tfplan.json
+      - name: Checkov plan
+        run: |
+          checkov --skip-download -f tfplan.json --framework terraform_plan \
+            --repo-root-for-plan-enrichment . --soft-fail -o json > plan-check.json
+          jq -e '.summary | select(.resource_count > 0 and .parsing_errors == 0)' plan-check.json
+      - name: Quality Gate
+        run: |
+          checkov -d . --config-file .checkov/config.yaml --skip-download \
+            -o cli -o json -o sarif --output-file-path console,gate.json,gate.sarif
+      - name: Check results
+        if: always() && hashFiles('gate.json') != ''
+        run: |
+          jq -e 'select(.summary.resource_count > 0 and .summary.parsing_errors == 0)
+            | {summary, failures: [.results.failed_checks[] | {check_id,resource,file_line_range}],
+               skipped: [.results.skipped_checks[] | {check_id,resource}]}' gate.json > summary.json
+          jq '.summary' summary.json
+          jq 'del(.runs[].results[]?.locations[]?.physicalLocation.region.snippet)' gate.sarif > results.sarif
+      - uses: actions/upload-artifact@v6
+        if: always() && hashFiles('summary.json') != ''
+        with:
+          name: iac-checks
+          path: |
+            results.sarif
+            summary.json
+          if-no-files-found: error
+      - name: Upload SARIF
+        if: always() && hashFiles('results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: results.sarif
+          category: checkov

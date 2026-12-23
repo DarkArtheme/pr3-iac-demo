@@ -1,0 +1,21 @@
+# Terraform: локальные провайдеры, состояние и план
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+# План содержит все значения конфигурации в открытом виде, включая секреты
+tfplan.binary
+tfplan.json
+
+# Кеш Python (кастомные правила Checkov)
+__pycache__/
+
+# Отчёты сканеров
+reports/
+results.sarif
+
+plan.log
+plan-check.json
+gate.json
+gate.sarif
+summary.json

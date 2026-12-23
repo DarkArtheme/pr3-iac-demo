@@ -1,0 +1,19 @@
+# Правило 2: тег Environment принимает только значения dev, staging или prod
+metadata:
+  id: "CKV2_CUSTOM_2"
+  name: "Тег Environment должен быть dev, staging или prod"
+  category: "GENERAL_SECURITY"
+  severity: "LOW"
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "aws_s3_bucket"
+    - "aws_security_group"
+    - "aws_vpc"
+    - "aws_iam_policy"
+  attribute: "tags.Environment"
+  operator: "within"
+  value:
+    - "dev"
+    - "staging"
+    - "prod"

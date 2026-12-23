@@ -1,0 +1,40 @@
+# Конфигурация Checkov для iac-demo.
+# Запуск: checkov --config-file .checkov/config.yaml -d .
+# (файл в папке .checkov/ сам не подхватывается, только через --config-file)
+
+framework:
+  - terraform
+
+# Кастомные правила (YAML + Python)
+external-checks-dir:
+  - custom_policies
+
+compact: true
+
+# Quality Gate. Без ключа Prisma Cloud у встроенных проверок Checkov нет severity,
+# поэтому HIGH/CRITICAL перечислены явно по ID. Остальные находки попадают в отчёт,
+# но сборку не останавливают. HIGH и CRITICAL в конце списка — для кастомных правил,
+# у которых severity задан в самом правиле.
+hard-fail-on:
+  # CRITICAL
+  - CKV_AWS_41    # ключи AWS в коде провайдера
+  - CKV_AWS_24    # SSH (22) открыт из 0.0.0.0/0
+  - CKV_AWS_25    # RDP (3389) открыт из 0.0.0.0/0
+  - CKV_AWS_277   # все порты открыты из 0.0.0.0/0
+  - CKV_AWS_62    # IAM-политика "*:*" (полный администратор)
+  - CKV_AWS_63    # IAM-политика с Action = "*"
+  - CKV2_AWS_40   # полные права на IAM
+  # HIGH
+  - CKV_AWS_20    # публичный READ через ACL
+  - CKV_AWS_57    # публичный WRITE через ACL
+  - CKV2_AWS_6    # нет S3 Public Access Block
+  - CKV_AWS_19    # S3 без шифрования
+  - CKV_AWS_260   # HTTP (80) открыт из 0.0.0.0/0
+  - CKV_AWS_355   # IAM: Resource = "*" для ограничиваемых действий
+  - CKV_AWS_286   # IAM: эскалация привилегий
+  - CKV_AWS_287   # IAM: раскрытие учётных данных
+  - CKV_AWS_288   # IAM: вынос данных
+  - CKV_AWS_289   # IAM: управление правами без ограничений
+  - CKV_AWS_290   # IAM: запись без ограничений
+  - HIGH
+  - CRITICAL

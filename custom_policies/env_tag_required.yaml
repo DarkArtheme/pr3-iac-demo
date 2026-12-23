@@ -1,0 +1,15 @@
+# Правило 1: у каждого ресурса должен быть тег Environment (учёт ресурсов, разделение dev/staging/prod)
+metadata:
+  id: "CKV2_CUSTOM_1"
+  name: "Ресурс должен иметь тег Environment"
+  category: "GENERAL_SECURITY"
+  severity: "MEDIUM"
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "aws_s3_bucket"
+    - "aws_security_group"
+    - "aws_vpc"
+    - "aws_iam_policy"
+  attribute: "tags.Environment"
+  operator: "exists"
