@@ -54,7 +54,8 @@ resource "aws_security_group" "web_sg" {
   }
 
   tags = {
-    Name = "${var.project_name}-web-sg"
+    Name        = "${var.project_name}-web-sg"
+    Environment = var.environment
   }
 }
 
@@ -73,6 +74,10 @@ resource "aws_iam_policy" "admin_policy" {
       }
     ]
   })
+
+  tags = {
+    Environment = var.environment
+  }
 }
 
 # VPC (безопасная часть конфигурации)
@@ -80,6 +85,7 @@ resource "aws_vpc" "main" {
   cidr_block = "10.0.0.0/16"
 
   tags = {
-    Name = "${var.project_name}-vpc"
+    Name        = "${var.project_name}-vpc"
+    Environment = var.environment
   }
 }
